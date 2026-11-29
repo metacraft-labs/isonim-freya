@@ -95,6 +95,7 @@ just test              # core renderer tests
 just test-cross        # cross-renderer compatibility with isonim
 just test-integration  # render plan integration tests
 just test-structural   # structural comparison tests
+just test-loading-boundary  # loading boundary conformance
 just test-all          # all of the above + Rust tests
 ```
 

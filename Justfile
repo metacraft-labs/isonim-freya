@@ -91,7 +91,13 @@ test-reactive-root:
 test-reconciler:
     ./tools/with_shim_path.sh nim c -r --path:../isonim/src -d:isonimHmr --nimcache:nimcache/test_freya_reconciler tests/test_freya_reconciler_identity.nim
 
-test-all: check-exported-symbols rust-test test test-cross test-integration test-structural test-reactive-root test-reconciler test-pixel-lengths
+# The loading boundary (`isonim_freya/loading`): isonim's conformance suite
+# over FreyaRenderer. Requires the Rust shim (`just rust-build`) and an
+# isonim that ships `isonim/core/loading`.
+test-loading-boundary:
+    ./tools/with_shim_path.sh nim c -r --path:../isonim/src --nimcache:nimcache/test_loading_boundary_conformance tests/test_loading_boundary_conformance.nim
+
+test-all: check-exported-symbols rust-test test test-cross test-integration test-structural test-reactive-root test-reconciler test-loading-boundary test-pixel-lengths
 
 # Run GUI tests under Xvfb (X11 headless)
 test-gui-x11 *ARGS:
@@ -139,7 +145,7 @@ nim-check-bindings:
 
 # Clean build artifacts
 clean:
-    rm -rf target nimcache tests/test_basic tests/test_bindings tests/test_renderer tests/test_window
+    rm -rf target nimcache tests/test_basic tests/test_bindings tests/test_renderer tests/test_window tests/test_loading_boundary_conformance
     cd rust && cargo clean
 
 # Actual public FFI payloads into checksum-bound original native parsers.

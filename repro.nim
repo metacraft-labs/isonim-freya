@@ -122,7 +122,7 @@
 ##     the real reactive core. The ``isonim/src`` + ``nim-everywhere/src``
 ##     roots are threaded automatically by the ``uses:`` ``nimPathDirs``
 ##     channel; the edge ``paths:`` adds only this repo's own ``src`` and the
-##     THIRD-PARTY ``../nim-faststreams`` + ``../nim-stew`` trees. Three files:
+##     THIRD-PARTY ``../nim-faststreams`` + ``../nim-stew`` trees. Four files:
 ##       - ``test_render_integration``   (Nim→FFI→Rust→render-plan pipeline)
 ##       - ``test_structural_comparison`` (task-manager render-plan structure)
 ##       - ``test_cross_renderer``        (FreyaRenderer vs MockRenderer vs
@@ -133,6 +133,8 @@
 ##         ``ff0b7c2``. ``terminal_demo`` still exports ``TerminalRenderer`` /
 ##         ``TerminalNode`` / ``textContent`` / ``fireEvent``, so every
 ##         ``terminal.<sym>`` qualifier is preserved via ``as terminal``.)
+##       - ``test_loading_boundary_conformance`` (isonim's loading-boundary
+##         suite over ``FreyaRenderer``)
 ##
 ## **Per-test platform gating.** Every emitted test file compiles + runs to
 ## exit 0 under ``nim c`` on this Linux host — verified by a direct ``nim c
@@ -252,6 +254,10 @@ const freyaTestSpecs: seq[FreyaTestSpec] = @[
   spec("test_render_integration", consumesIsonim = true),
   spec("test_structural_comparison", consumesIsonim = true),
   spec("test_cross_renderer", consumesIsonim = true),
+  # The loading boundary (``isonim_freya/loading``): isonim's shared
+  # conformance suite over ``FreyaRenderer``. It reads
+  # ``isonim/core/loading`` and drives time with isonim's ``FakeAsyncContext``.
+  spec("test_loading_boundary_conformance", consumesIsonim = true),
 ]
 
 package isonim_freya:
