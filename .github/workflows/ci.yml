@@ -145,9 +145,13 @@ jobs:
         run: nix develop -c bash -c "./tools/with_shim_path.sh nim c -r --path:../isonim/src tests/test_render_native_freya_reactive.nim"
 
       # The loading boundary (`isonim_freya/loading`): isonim's shared
-      # conformance suite over FreyaRenderer.
+      # conformance suite over FreyaRenderer, then the Freya-specific
+      # fallback checks (shadow-tree identity, render plan, repaint flag).
       - name: Run loading boundary conformance tests
         run: nix develop -c bash -c "./tools/with_shim_path.sh nim c -r --path:../isonim/src tests/test_loading_boundary_conformance.nim"
+
+      - name: Run loading fallback tests
+        run: nix develop -c bash -c "./tools/with_shim_path.sh nim c -r --path:../isonim/src tests/test_loading_fallback.nim"
 
       # The task-manager demo's end-to-end test lives in
       # `isonim-examples/tests/test_freya_leaves_end_to_end.nim` since

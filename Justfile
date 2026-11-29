@@ -92,10 +92,12 @@ test-reconciler:
     ./tools/with_shim_path.sh nim c -r --path:../isonim/src -d:isonimHmr --nimcache:nimcache/test_freya_reconciler tests/test_freya_reconciler_identity.nim
 
 # The loading boundary (`isonim_freya/loading`): isonim's conformance suite
-# over FreyaRenderer. Requires the Rust shim (`just rust-build`) and an
-# isonim that ships `isonim/core/loading`.
+# over FreyaRenderer, then the Freya-specific fallback checks (shadow-tree
+# identity, render plan, repaint flag). Requires the Rust shim
+# (`just rust-build`) and an isonim that ships `isonim/core/loading`.
 test-loading-boundary:
     ./tools/with_shim_path.sh nim c -r --path:../isonim/src --nimcache:nimcache/test_loading_boundary_conformance tests/test_loading_boundary_conformance.nim
+    ./tools/with_shim_path.sh nim c -r --path:../isonim/src --nimcache:nimcache/test_loading_fallback tests/test_loading_fallback.nim
 
 test-all: check-exported-symbols rust-test test test-cross test-integration test-structural test-reactive-root test-reconciler test-loading-boundary test-pixel-lengths
 
@@ -145,7 +147,7 @@ nim-check-bindings:
 
 # Clean build artifacts
 clean:
-    rm -rf target nimcache tests/test_basic tests/test_bindings tests/test_renderer tests/test_window tests/test_loading_boundary_conformance
+    rm -rf target nimcache tests/test_basic tests/test_bindings tests/test_renderer tests/test_window tests/test_loading_boundary_conformance tests/test_loading_fallback
     cd rust && cargo clean
 
 # Actual public FFI payloads into checksum-bound original native parsers.
