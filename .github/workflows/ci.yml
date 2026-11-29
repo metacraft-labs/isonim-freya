@@ -153,6 +153,11 @@ jobs:
       - name: Run loading fallback tests
         run: nix develop -c bash -c "./tools/with_shim_path.sh nim c -r --path:../isonim/src tests/test_loading_fallback.nim"
 
+      # Source gate: no retired resource/suspense/transition API and no
+      # hand-written async state in this repository's IsoNim code.
+      - name: Check for retired IsoNim async APIs
+        run: nix develop -c bash -c "nim c -r tests/test_no_legacy_isonim_apis.nim"
+
       # The task-manager demo's end-to-end test lives in
       # `isonim-examples/tests/test_freya_leaves_end_to_end.nim` since
       # EX-M4 (the standalone `tests/test_demo_app.nim` was deleted

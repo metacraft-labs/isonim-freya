@@ -99,7 +99,13 @@ test-loading-boundary:
     ./tools/with_shim_path.sh nim c -r --path:../isonim/src --nimcache:nimcache/test_loading_boundary_conformance tests/test_loading_boundary_conformance.nim
     ./tools/with_shim_path.sh nim c -r --path:../isonim/src --nimcache:nimcache/test_loading_fallback tests/test_loading_fallback.nim
 
-test-all: check-exported-symbols rust-test test test-cross test-integration test-structural test-reactive-root test-reconciler test-loading-boundary test-pixel-lengths
+# Source gate: no retired resource/suspense/transition API and no
+# hand-written async state in this repository's IsoNim code. Reads the
+# sources only; needs neither the shim nor isonim.
+test-no-legacy-apis:
+    nim c -r --nimcache:nimcache/test_no_legacy_isonim_apis tests/test_no_legacy_isonim_apis.nim
+
+test-all: check-exported-symbols rust-test test test-cross test-integration test-structural test-reactive-root test-reconciler test-loading-boundary test-no-legacy-apis test-pixel-lengths
 
 # Run GUI tests under Xvfb (X11 headless)
 test-gui-x11 *ARGS:
@@ -147,7 +153,7 @@ nim-check-bindings:
 
 # Clean build artifacts
 clean:
-    rm -rf target nimcache tests/test_basic tests/test_bindings tests/test_renderer tests/test_window tests/test_loading_boundary_conformance tests/test_loading_fallback
+    rm -rf target nimcache tests/test_basic tests/test_bindings tests/test_renderer tests/test_window tests/test_loading_boundary_conformance tests/test_loading_fallback tests/test_no_legacy_isonim_apis
     cd rust && cargo clean
 
 # Actual public FFI payloads into checksum-bound original native parsers.

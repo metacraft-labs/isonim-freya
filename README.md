@@ -96,6 +96,7 @@ just test-cross        # cross-renderer compatibility with isonim
 just test-integration  # render plan integration tests
 just test-structural   # structural comparison tests
 just test-loading-boundary  # loading boundary: conformance + Freya fallback
+just test-no-legacy-apis    # source gate: no retired IsoNim async APIs
 just test-all          # all of the above + Rust tests
 ```
 
