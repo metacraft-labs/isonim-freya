@@ -43,6 +43,7 @@ rust-test:
 # necessarily `rust/target`; `tools/cargo_target_dir.sh` asks cargo for it.
 test:
     nim c -r --hints:off tests/test_nimcache_is_worktree_local.nim
+    nim c -r --hints:off --nimcache:nimcache/test_ci_jobs_gate tests/test_ci_jobs_gate.nim
     ./tools/with_shim_path.sh nim c -r --nimcache:nimcache/test_basic tests/test_basic.nim
     ./tools/with_shim_path.sh nim c -r --nimcache:nimcache/test_renderer tests/test_renderer.nim
     ./tools/with_shim_path.sh nim c -r --nimcache:nimcache/test_window tests/test_window.nim
@@ -90,7 +91,21 @@ test-reactive-root:
 test-reconciler:
     ./tools/with_shim_path.sh nim c -r --path:../isonim/src -d:isonimHmr --nimcache:nimcache/test_freya_reconciler tests/test_freya_reconciler_identity.nim
 
-test-all: check-exported-symbols rust-test test test-cross test-integration test-structural test-reactive-root test-reconciler test-pixel-lengths
+# The loading boundary (`isonim_freya/loading`): isonim's conformance suite
+# over FreyaRenderer, then the Freya-specific fallback checks (shadow-tree
+# identity, render plan, repaint flag). Requires the Rust shim
+# (`just rust-build`) and an isonim that ships `isonim/core/loading`.
+test-loading-boundary:
+    ./tools/with_shim_path.sh nim c -r --path:../isonim/src --nimcache:nimcache/test_loading_boundary_conformance tests/test_loading_boundary_conformance.nim
+    ./tools/with_shim_path.sh nim c -r --path:../isonim/src --nimcache:nimcache/test_loading_fallback tests/test_loading_fallback.nim
+
+# Source gate: no retired resource/suspense/transition API and no
+# hand-written async state in this repository's IsoNim code. Reads the
+# sources only; needs neither the shim nor isonim.
+test-no-legacy-apis:
+    nim c -r --nimcache:nimcache/test_no_legacy_isonim_apis tests/test_no_legacy_isonim_apis.nim
+
+test-all: check-exported-symbols rust-test test test-cross test-integration test-structural test-reactive-root test-reconciler test-loading-boundary test-no-legacy-apis test-pixel-lengths
 
 # Run GUI tests under Xvfb (X11 headless)
 test-gui-x11 *ARGS:
@@ -138,7 +153,7 @@ nim-check-bindings:
 
 # Clean build artifacts
 clean:
-    rm -rf target nimcache tests/test_basic tests/test_bindings tests/test_renderer tests/test_window
+    rm -rf target nimcache tests/test_basic tests/test_bindings tests/test_renderer tests/test_window tests/test_loading_boundary_conformance tests/test_loading_fallback tests/test_no_legacy_isonim_apis
     cd rust && cargo clean
 
 # Actual public FFI payloads into checksum-bound original native parsers.
