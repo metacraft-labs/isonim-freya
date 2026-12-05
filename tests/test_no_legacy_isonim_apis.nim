@@ -12,8 +12,8 @@
 ## superseded answer is dropped by the primitive, so no caller counts
 ## generations to recognise a stale one.
 ##
-## WHAT THIS CHECKS, over the checkout's own Nim sources (`*.nim`, `*.nims`,
-## `*.nimble`), tests included:
+## WHAT THIS CHECKS, over the repository's own Nim sources: the `*.nim`,
+## `*.nims` and `*.nimble` files git tracks, tests included:
 ##   1. no file names a retired identifier or imports a retired module;
 ##   2. no file that imports IsoNim (`isonim` or `isonim/...`) increments a
 ##      generation counter (an identifier `generation`, `gen`, `epoch`, or
@@ -31,11 +31,19 @@
 ## files, at least one of them IsoNim code) and runs every detector against a
 ## planted line that must be caught before trusting a clean tree.
 ##
-## NO MOCKS: the real files of this checkout, read from the filesystem. It
-## does not shell out to git and does not load the Rust shim, so it runs in
-## any tree that holds the sources.
+## WHICH FILES. The scan reads the files `git ls-files` lists, not every file
+## under the checkout. A checkout can hold untracked Nim sources that are not
+## this repository's code: CI clones sibling repositories into the workspace
+## (one CI action places RunQuota's checkout inside it, and RunQuota's own
+## test of this rule names the retired APIs on purpose), and a developer can
+## leave scratch files. Those must neither fail nor satisfy the gate. If git
+## cannot list the files, the gate fails rather than falling back to a
+## directory walk.
+##
+## NO MOCKS: the real files of this checkout, read from the filesystem, and
+## the real `git ls-files`. It does not load the Rust shim.
 
-import std/[os, strutils, unittest]
+import std/[os, osproc, strutils, unittest]
 
 const RepoRoot = currentSourcePath().parentDir.parentDir
   ## `tests/<this file>` -> the checkout root.
@@ -56,9 +64,6 @@ const
     ## current primitive and plain signals use the same words).
   RetiredModules = ["isonim/core/resource", "isonim/core/suspense",
                     "isonim/core/transition", "isonim/server/data_loading"]
-  SkippedDirs = ["build", "nimcache", "node_modules", "result", "target"]
-    ## Build outputs (`rust/target` is cargo's); hidden directories, such as
-    ## the per-checkout `.nimcache`, are skipped as well.
 
 proc isWordChar(c: char): bool = c.isAlphaNumeric or c == '_'
 
@@ -205,25 +210,20 @@ proc importsIsoNim(lines: seq[string]): bool =
     # A multi-line import's item.
     if t.startsWith("isonim/") or t == "isonim" or t == "isonim,": return true
 
-proc collectSources(dir, rel: string; acc: var seq[string]) =
-  ## Walks `dir` (the checkout path `rel`), pruning hidden and build
-  ## directories before descending, so build outputs and nimcaches are never
-  ## read. Symbolic links are not followed (a Nix `result` link points
-  ## outside the checkout).
-  for kind, name in walkDir(dir, relative = true, skipSpecial = true):
-    let r = if rel.len == 0: name else: rel & "/" & name
-    case kind
-    of pcDir:
-      if not (name.startsWith(".") or name in SkippedDirs):
-        collectSources(dir / name, r, acc)
-    of pcFile:
-      if r != ThisFile and (r.endsWith(".nim") or r.endsWith(".nims") or
-          r.endsWith(".nimble")):
-        acc.add r
-    else: discard
+proc isNimSource(path: string): bool =
+  path.endsWith(".nim") or path.endsWith(".nims") or path.endsWith(".nimble")
 
 proc sources(): seq[string] =
-  collectSources(RepoRoot, "", result)
+  ## The Nim sources git tracks in this repository, as paths relative to its
+  ## root, without this file. Fails the gate (raises) when git cannot list
+  ## them: a fallback to walking the directory would scan untracked files.
+  let (output, code) = execCmdEx(quoteShellCommand(
+    ["git", "-C", RepoRoot, "ls-files", "-z", "--cached"]))
+  if code != 0:
+    raise newException(OSError, "git ls-files failed (" & $code & "): " & output)
+  for path in output.split('\0'):
+    if path.len > 0 and path != ThisFile and path.isNimSource:
+      result.add path
 
 suite "the detectors catch a planted use":
   # The positive controls: a detector that cannot see these lines would
