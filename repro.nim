@@ -264,9 +264,9 @@ const freyaTestSpecs: seq[FreyaTestSpec] = @[
   # ``isonim/core/loading`` and drive time with isonim's ``FakeAsyncContext``.
   spec("test_loading_boundary_conformance", consumesIsonim = true),
   spec("test_loading_fallback", consumesIsonim = true),
-  # Source gate over this checkout's Nim files (``std`` only; reads the
-  # sources from the filesystem, so it needs neither isonim nor the shim at
-  # run time).
+  # Source gate over the Nim files git tracks (``std`` only; lists them with
+  # ``git ls-files`` and reads them from the filesystem, so it needs git but
+  # neither isonim nor the shim at run time).
   spec("test_no_legacy_isonim_apis"),
 ]
 
@@ -289,6 +289,8 @@ package isonim_freya:
     # selects Clang on Darwin and GCC elsewhere; declare that actual backend
     # so its identity and executable directory reach each compile action.
     "nim >=2.0"
+    # ``git`` lists the tracked sources for ``test_no_legacy_isonim_apis``.
+    "git"
     when defined(macosx):
       "clang"
     else:
