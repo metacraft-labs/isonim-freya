@@ -128,7 +128,9 @@ dump = run('nim-dump', ['nim', 'dump', '--dump.format:json', '--hints:off', ROOT
 dump.check_returncode()
 info = json.loads(dump.stdout)
 lib = Path(info['libpath'])
-SOURCE_ROOT = Path(tempfile.mkdtemp(prefix='freya-pixel-source-'))
+# Resolved: Nim reports real paths, and on macOS the temporary directory is
+# reached through the /tmp -> /private/tmp symlink.
+SOURCE_ROOT = Path(tempfile.mkdtemp(prefix='freya-pixel-source-')).resolve()
 (OUT / 'SOURCE-ROOT.json').write_text(json.dumps({'path':str(SOURCE_ROOT)}) + '\n')
 reference = (ROOT / 'src/isonim_freya/renderer.nim').read_text()
 anchor = '    return scalarPixelValue(value)'
