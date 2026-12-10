@@ -105,7 +105,13 @@ test-loading-boundary:
 test-no-legacy-apis:
     nim c -r --nimcache:nimcache/test_no_legacy_isonim_apis tests/test_no_legacy_isonim_apis.nim
 
-test-all: check-exported-symbols rust-test test test-cross test-integration test-structural test-reactive-root test-reconciler test-loading-boundary test-no-legacy-apis test-pixel-lengths
+# Source gate: no tracked file cites a private specification repository
+# (this repository is public). Reads the tracked files only; needs neither
+# the shim nor isonim.
+test-no-private-spec-refs:
+    nim c -r --hints:off --nimcache:nimcache/test_no_private_spec_refs tests/test_no_private_spec_refs.nim
+
+test-all: check-exported-symbols rust-test test test-cross test-integration test-structural test-reactive-root test-reconciler test-loading-boundary test-no-legacy-apis test-no-private-spec-refs test-pixel-lengths
 
 # Run GUI tests under Xvfb (X11 headless)
 test-gui-x11 *ARGS:
@@ -142,8 +148,8 @@ check-bindings:
 
 # Check that every symbol bindings.nim imports is EXPORTED BY A BUILT
 # SHIM. Builds the default (feature-less) profile itself and reads
-# `nm -D` off it — see the script header and
-# `codetracer-specs/Testing/Verification-Harness-Traps.md` §18.
+# `nm -D` off it — see the script header for why the source text cannot
+# answer this and only the linked image can.
 check-exported-symbols:
     ./tools/check_exported_symbols.sh
 
@@ -153,7 +159,7 @@ nim-check-bindings:
 
 # Clean build artifacts
 clean:
-    rm -rf target nimcache tests/test_basic tests/test_bindings tests/test_renderer tests/test_window tests/test_loading_boundary_conformance tests/test_loading_fallback tests/test_no_legacy_isonim_apis
+    rm -rf target nimcache tests/test_basic tests/test_bindings tests/test_renderer tests/test_window tests/test_loading_boundary_conformance tests/test_loading_fallback tests/test_no_legacy_isonim_apis tests/test_no_private_spec_refs
     cd rust && cargo clean
 
 # Actual public FFI payloads into checksum-bound original native parsers.

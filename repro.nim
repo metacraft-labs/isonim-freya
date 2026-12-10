@@ -54,10 +54,11 @@
 ## "<sibling>"`` names each PRODUCER project by its workspace directory
 ## name; reprobuild builds each from source (its ``library`` edge) and
 ## threads its ``src/`` root onto this repo's ``nim c --path:`` via the
-## SC-11 ``nimPathDirs`` aux channel (Cross-Repo-Source-Consumption.md
-## §4.2a) — replacing the hardcoded ``../isonim/src`` literal. Editing a
-## sibling's ``src/`` invalidates + rebuilds this repo's affected test
-## compiles. Mirrors the ``ngx-isonim/repro.nim`` consumer precedent
+## SC-11 ``nimPathDirs`` aux channel (each producer's ``library`` edge
+## publishes its importable source root, and every consuming compile receives
+## it as a ``--path:``) — replacing the hardcoded ``../isonim/src`` literal.
+## Editing a sibling's ``src/`` invalidates + rebuilds this repo's affected
+## test compiles. Mirrors the ``ngx-isonim/repro.nim`` consumer precedent
 ## (``uses: "isonim"`` + ``uses: "nim-everywhere"``).
 ##
 ## Both siblings are in the rollout's AVAILABLE set (each ships a landed
@@ -75,10 +76,12 @@
 ## a ``repro.nim`` with a ``library`` export they can be promoted to
 ## ``uses:`` edges.
 ##
-## A Mode 1 / Mode 3 hybrid (per
-## ``reprobuild-specs/Three-Mode-Convention-System.md``) modelled on the
-## canonical Nim-consumer recipe ``ngx-isonim/repro.nim`` (``uses: "isonim"``
-## + ``uses: "nim-everywhere"``) and the leaf ``nim-libvterm/repro.nim``:
+## A hybrid of two of Reprobuild's convention modes — Mode 1, where the
+## directory layout alone is the manifest, and Mode 3, where a small curated
+## ``repro.nim`` declares only what the conventions cannot infer — modelled
+## on the canonical Nim-consumer recipe ``ngx-isonim/repro.nim``
+## (``uses: "isonim"`` + ``uses: "nim-everywhere"``) and the leaf
+## ``nim-libvterm/repro.nim``:
 ##
 ## * Declares the toolchain floor via ``uses:`` (``nim`` + the native C
 ##   compiler: ``clang`` on Darwin, ``gcc`` elsewhere) plus the
@@ -92,13 +95,13 @@
 ##   ``import isonim_freya/renderer`` etc.).
 ## * Emits, per HEADLESS-runnable test file under ``tests/``, a BUILD edge
 ##   (``buildNimUnittest.build``) that compiles ``build/test-bin/<stem>`` and
-##   an EXECUTE edge (``edge.testBinary.run``) that runs it — the two-edge
-##   test template from ``reprobuild-specs/Package-Model.md`` §"The test
-##   template". BUILD halves collect into ``test-builds``; EXECUTE halves
-##   into ``test`` so ``repro build test`` / ``repro test`` materialise the
-##   runnable closure (each execute edge transitively depends on its build
-##   edge). EVERY test binary is compiled with the absolute shim rpath so it
-##   ``dlopen``s ``libfreya_nim_shim.so`` at run time.
+##   an EXECUTE edge (``edge.testBinary.run``) that runs it — Reprobuild's
+##   two-edge test template, which turns one test-binary build call into a
+##   build edge plus a run edge. BUILD halves collect into ``test-builds``;
+##   EXECUTE halves into ``test`` so ``repro build test`` / ``repro test``
+##   materialise the runnable closure (each execute edge transitively depends
+##   on its build edge). EVERY test binary is compiled with the absolute shim
+##   rpath so it ``dlopen``s ``libfreya_nim_shim.so`` at run time.
 ##
 ## **Two path groups.**
 ##
@@ -107,7 +110,7 @@
 ##     ``nim.cfg`` bakes ``--path:src`` + ``--path:../isonim/src``, but the
 ##     engine build does not read ``nim.cfg``, so ``src`` is passed
 ##     explicitly and the isonim path is threaded only for the consumer
-##     group). Six files:
+##     group). Seven files:
 ##       - ``test_basic``      (compile-time signature conformance + smoke)
 ##       - ``test_bindings``   (19 FFI binding signatures, compile-time)
 ##       - ``test_renderer``   (tag/style/attr mapping + callback registry)
@@ -119,6 +122,8 @@
 ##         ``freya-backend`` shim, which is DEFERRED below).
 ##       - ``test_no_legacy_isonim_apis`` (source gate: no retired async API
 ##         and no hand-written async state; reads the checkout's files)
+##       - ``test_no_private_spec_refs`` (source gate: no tracked file cites
+##         a private specification repository; reads the checkout's files)
 ##
 ##   * **isonim-consumer group** (SC-11) — ``import isonim/core/*`` drives
 ##     the real reactive core. The ``isonim/src`` + ``nim-everywhere/src``
@@ -268,6 +273,9 @@ const freyaTestSpecs: seq[FreyaTestSpec] = @[
   # ``git ls-files`` and reads them from the filesystem, so it needs git but
   # neither isonim nor the shim at run time).
   spec("test_no_legacy_isonim_apis"),
+  # Source gate over every file git tracks (same shape: ``std`` only, git at
+  # run time, neither isonim nor the shim).
+  spec("test_no_private_spec_refs"),
 ]
 
 package isonim_freya:
@@ -289,7 +297,8 @@ package isonim_freya:
     # selects Clang on Darwin and GCC elsewhere; declare that actual backend
     # so its identity and executable directory reach each compile action.
     "nim >=2.0"
-    # ``git`` lists the tracked sources for ``test_no_legacy_isonim_apis``.
+    # ``git`` lists the tracked files for ``test_no_legacy_isonim_apis`` and
+    # ``test_no_private_spec_refs``.
     "git"
     when defined(macosx):
       "clang"
@@ -374,12 +383,12 @@ package isonim_freya:
       shimRuntime.add(stagedShimLib)
       shimRuntimeAfter.add(stageShim)
 
-    # Two-edge test template (Package-Model.md §"The test template"): one
-    # compile BUILD edge + one EXECUTE edge per test file. BUILD halves
-    # collect into ``test-builds`` (compile verification); EXECUTE halves
-    # into ``test`` so ``repro test`` / ``repro build test`` materialise the
-    # runnable closure (each execute edge transitively depends on its build
-    # edge).
+    # Two-edge test template (one test-binary build call becomes a build
+    # edge plus a run edge): one compile BUILD edge + one EXECUTE edge per
+    # test file. BUILD halves collect into ``test-builds`` (compile
+    # verification); EXECUTE halves into ``test`` so ``repro test`` /
+    # ``repro build test`` materialise the runnable closure (each execute
+    # edge transitively depends on its build edge).
     #
     # ``rpathPassL`` bakes the absolute shim directory as an ``-rpath`` onto
     # every test binary so its ``{.dynlib: "libfreya_nim_shim.so".}`` FFI

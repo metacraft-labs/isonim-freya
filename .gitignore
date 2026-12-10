@@ -29,10 +29,11 @@ tests/test_freya_reconciler_identity
 tests/test_nimcache_is_worktree_local
 tests/test_ci_jobs_gate
 
-# Loading boundary suites and the retired-API source gate
+# Loading boundary suites and the source gates
 tests/test_loading_boundary_conformance
 tests/test_loading_fallback
 tests/test_no_legacy_isonim_apis
+tests/test_no_private_spec_refs
 
 # Reprobuild state and outputs: the per-checkout engine cache (`.repro/`) and
 # the test binaries `repro build` / `repro test` write under `build/test-bin/`
