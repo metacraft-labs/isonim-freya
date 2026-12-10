@@ -1,11 +1,11 @@
 ## isonim_freya/reactive_root.nim — NH-M1 reactive root entry point for Freya.
 ##
-## `renderFreya` is Freya's half of the native mount seam described in
-## `codetracer-specs/Front-Ends/IsoNim/Hot-Module-Reload-Native.milestones.org`
-## (NH-M1). It delegates to `isonim/renderers/native`'s `renderNative`, which
-## opens a `createRoot` scope and re-runs the accessor inside a
-## `createRenderEffect`, so NH-M2's hot-component proxy can replace the root
-## element without disposing the reactive root.
+## `renderFreya` is Freya's half of IsoNim's native mount seam: the reactive
+## root that native hot module reload builds on (NH-M1). It delegates to
+## `isonim/renderers/native`'s `renderNative`, which opens a `createRoot`
+## scope and re-runs the accessor inside a `createRenderEffect`, so NH-M2's
+## hot-component proxy can replace the root element without disposing the
+## reactive root.
 ##
 ## Unlike GPUI, the Freya shim owns an explicit root slot
 ## (`freya_set_root_element`), so the windowed entry point can publish the

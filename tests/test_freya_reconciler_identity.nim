@@ -38,10 +38,11 @@
 ##
 ## Each "preserves X" case is paired with a measured control running the
 ## SAME predicate over the SAME trees with an always-replace reconciler
-## (``identityKey`` never repeats). One predicate, two subjects
-## (`Verification-Harness-Traps` §30), and the control is asserted to
-## FAIL the preservation it controls for, so it is not a self-comparison
-## wearing a negation (§7b).
+## (``identityKey`` never repeats). One predicate, two subjects: the
+## preservation check is trusted only because the same predicate is seen to
+## tell a reconciler that keeps identity from one that does not. The control
+## is asserted to FAIL the preservation it controls for, so it is not a
+## self-comparison wearing a negation.
 
 when not defined(isonimHmr):
   {.error: "test_freya_reconciler_identity must be compiled with " &
