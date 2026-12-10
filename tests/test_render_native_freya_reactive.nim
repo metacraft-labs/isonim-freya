@@ -1,10 +1,9 @@
 ## NH-M1 verification: test_render_native_freya_reactive
 ##
-## Claim under test (from
-## `codetracer-specs/Front-Ends/IsoNim/Hot-Module-Reload-Native.milestones.org`,
-## NH-M1): the Freya mount path runs a render effect, so mutating a signal the
-## root proc reads rebuilds and re-inserts the root — "same against Freya's
-## element tree".
+## Claim under test (NH-M1, the reactive root that native hot module reload
+## builds on): the Freya mount path runs a render effect, so mutating a signal
+## the root proc reads rebuilds the root and re-inserts it into Freya's element
+## tree.
 ##
 ## MOCK POLICY: no mocks. Every element here is created through
 ## `FreyaRenderer`, i.e. through the real `freya_*` FFI into the Rust shim

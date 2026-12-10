@@ -31,16 +31,17 @@
 # enumerated was the source text and the population that matters is the
 # linked image.
 #
-# This is `codetracer-specs/Testing/Verification-Harness-Traps.md` §18 —
-# *diagnose the class in the source; enumerate it in the linked image* —
-# and the remedy there is the one used here: read the export table of a
-# built artifact (`nm -D` on ELF, `nm -gU` on Mach-O; see the
-# enumeration below). The identical gate lives in `isonim-gpui`, which had the same
-# defect with six symbols instead of two.
+# The general rule for a gate like this one: *diagnose the class in the
+# source; enumerate it in the linked image*. Reading the source tells you
+# what KIND of mismatch can happen; only the built image tells you which
+# symbols a loader will actually find. So the remedy used here is to read
+# the export table of a built artifact (`nm -D` on ELF, `nm -gU` on
+# Mach-O; see the enumeration below). The identical gate lives in
+# `isonim-gpui`, which had the same defect with six symbols instead of two.
 #
 # ## Why it builds the artifact itself
 #
-# §18's second corollary: *pin the image, or the manifest measures
+# A corollary of that rule: *pin the image, or the manifest measures
 # whichever build ran last.* `rust/target/debug/libfreya_nim_shim.so` is
 # a path several recipes write to with different feature selections. A
 # gate that merely read whatever was lying there would report a different
@@ -63,9 +64,10 @@ Darwin) LIB_NAME="libfreya_nim_shim.dylib" ;;
 esac
 
 # A floor, not a formality, and deliberately well under the current
-# figures (48 / 48 on 2026-09-18) rather than equal to them. Per §18's
-# first corollary this number is a claim about the subject's size and
-# must be re-derived if the surface ever shrinks below it.
+# figures (48 / 48 on 2026-09-18) rather than equal to them. A floor on
+# the population a gate enumerated is a claim about the subject's size:
+# it stops the gate passing on an image it barely read, and it must be
+# re-derived if the surface ever shrinks below it.
 MIN_SYMBOLS=30
 
 if [ ! -f "$NIM_BINDINGS" ]; then
