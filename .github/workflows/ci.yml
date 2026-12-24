@@ -68,23 +68,13 @@ jobs:
       # `../<name>` at the revision recorded there, and provisions Nix with
       # the shared setup-nix action (Nix is already on the self-hosted
       # runners; binary-cache traffic goes through the org Attic
-      # substituter). Its token is minted from the org's CI Token Provider
-      # app: the app id is an org variable, the private key a secret.
-      - name: Generate CI token
-        id: app-token
-        uses: actions/create-github-app-token@v1
-        with:
-          app-id: ${{ vars.CI_TOKEN_PROVIDER_APP_ID }}
-          private-key: ${{ secrets.CI_TOKEN_PROVIDER_PRIVATE_KEY }}
-          owner: metacraft-labs
-
+      # substituter).
       - uses: actions/checkout@v4
 
       - name: Setup dev env (clones .github/sibling-repos)
         uses: metacraft-labs/metacraft-github-actions/setup-dev-env@dev
         with:
           env-flavor: nix
-          gh-token: ${{ steps.app-token.outputs.token }}
           substituters: ${{ vars.ATTIC_SUBSTITUTER }}
           trusted-public-keys: ${{ vars.ATTIC_TRUSTED_PUBLIC_KEY }}
 
@@ -185,21 +175,12 @@ jobs:
     # `tests/test_ci_jobs_gate.nim` refuses that setting in any workflow.
     steps:
       # Siblings and Nix: see the same steps in `nim-tests` above.
-      - name: Generate CI token
-        id: app-token
-        uses: actions/create-github-app-token@v1
-        with:
-          app-id: ${{ vars.CI_TOKEN_PROVIDER_APP_ID }}
-          private-key: ${{ secrets.CI_TOKEN_PROVIDER_PRIVATE_KEY }}
-          owner: metacraft-labs
-
       - uses: actions/checkout@v4
 
       - name: Setup dev env (clones .github/sibling-repos)
         uses: metacraft-labs/metacraft-github-actions/setup-dev-env@dev
         with:
           env-flavor: nix
-          gh-token: ${{ steps.app-token.outputs.token }}
           substituters: ${{ vars.ATTIC_SUBSTITUTER }}
           trusted-public-keys: ${{ vars.ATTIC_TRUSTED_PUBLIC_KEY }}
 
