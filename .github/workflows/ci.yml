@@ -17,13 +17,14 @@ concurrency:
 jobs:
   rust-tests:
     name: Rust tests
+    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
     strategy:
       fail-fast: false
       matrix:
         runner: [[self-hosted, linux, x64], [self-hosted, linux, arm64], [self-hosted, macos, arm64]]
     runs-on: ${{ matrix.runner }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
 
       # Nix comes from the shared setup-nix action, not from
       # DeterminateSystems/nix-installer-action + magic-nix-cache-action:
@@ -31,7 +32,7 @@ jobs:
       # restore pipes through `xz`, which is not on the runner PATH
       # ("/bin/sh: xz: command not found"), so this step failed every job.
       # Binary-cache traffic goes through the org Attic substituter instead.
-      - uses: metacraft-labs/devops-modules/.github/setup-nix@dev
+      - uses: metacraft-labs/devops-modules/.github/setup-nix@d23a2edd79e82d5812a1a161e88fa3c46dddb00b # dev
         with:
           trusted-public-keys: ${{ vars.ATTIC_TRUSTED_PUBLIC_KEY }}
           substituters: ${{ vars.ATTIC_SUBSTITUTER }}
@@ -50,6 +51,7 @@ jobs:
 
   nim-tests:
     name: Nim tests
+    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
     strategy:
       fail-fast: false
       matrix:
@@ -68,23 +70,13 @@ jobs:
       # `../<name>` at the revision recorded there, and provisions Nix with
       # the shared setup-nix action (Nix is already on the self-hosted
       # runners; binary-cache traffic goes through the org Attic
-      # substituter). Its token is minted from the org's CI Token Provider
-      # app: the app id is an org variable, the private key a secret.
-      - name: Generate CI token
-        id: app-token
-        uses: actions/create-github-app-token@v1
-        with:
-          app-id: ${{ vars.CI_TOKEN_PROVIDER_APP_ID }}
-          private-key: ${{ secrets.CI_TOKEN_PROVIDER_PRIVATE_KEY }}
-          owner: metacraft-labs
-
-      - uses: actions/checkout@v4
+      # substituter).
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
 
       - name: Setup dev env (clones .github/sibling-repos)
-        uses: metacraft-labs/metacraft-github-actions/setup-dev-env@dev
+        uses: metacraft-labs/metacraft-github-actions/setup-dev-env@34504b1dd1d8f5d67dee2c3c24026960e754d591
         with:
           env-flavor: nix
-          gh-token: ${{ steps.app-token.outputs.token }}
           substituters: ${{ vars.ATTIC_SUBSTITUTER }}
           trusted-public-keys: ${{ vars.ATTIC_TRUSTED_PUBLIC_KEY }}
 
@@ -174,6 +166,7 @@ jobs:
 
   gui-tests:
     name: GUI tests (headless)
+    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
     strategy:
       fail-fast: false
       matrix:
@@ -185,21 +178,12 @@ jobs:
     # `tests/test_ci_jobs_gate.nim` refuses that setting in any workflow.
     steps:
       # Siblings and Nix: see the same steps in `nim-tests` above.
-      - name: Generate CI token
-        id: app-token
-        uses: actions/create-github-app-token@v1
-        with:
-          app-id: ${{ vars.CI_TOKEN_PROVIDER_APP_ID }}
-          private-key: ${{ secrets.CI_TOKEN_PROVIDER_PRIVATE_KEY }}
-          owner: metacraft-labs
-
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
 
       - name: Setup dev env (clones .github/sibling-repos)
-        uses: metacraft-labs/metacraft-github-actions/setup-dev-env@dev
+        uses: metacraft-labs/metacraft-github-actions/setup-dev-env@34504b1dd1d8f5d67dee2c3c24026960e754d591
         with:
           env-flavor: nix
-          gh-token: ${{ steps.app-token.outputs.token }}
           substituters: ${{ vars.ATTIC_SUBSTITUTER }}
           trusted-public-keys: ${{ vars.ATTIC_TRUSTED_PUBLIC_KEY }}
 
@@ -211,7 +195,7 @@ jobs:
 
       - name: Upload test recordings
         if: failure()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: gui-test-recordings-${{ join(matrix.runner, '-') }}
           path: target/test-recordings/
