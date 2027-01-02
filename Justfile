@@ -113,6 +113,13 @@ test-no-private-spec-refs:
 
 test-all: check-exported-symbols rust-test test test-cross test-integration test-structural test-reactive-root test-reconciler test-loading-boundary test-no-legacy-apis test-no-private-spec-refs test-pixel-lengths
 
+# What the renderer says it shows of CSS (`isonim_freya/css_capabilities`)
+# against the pixels Freya draws off screen. Builds the shim with
+# `freya-headless`; `just rust-build` puts the default one back.
+test-css-capabilities:
+    cd rust && cargo build --features freya-headless
+    ./tools/with_shim_path.sh nim c -r --path:../isonim/src --nimcache:nimcache/test_renderer_css_capabilities tests/test_renderer_css_capabilities.nim
+
 # Run GUI tests under Xvfb (X11 headless)
 test-gui-x11 *ARGS:
     cd rust && cargo build --features freya-backend

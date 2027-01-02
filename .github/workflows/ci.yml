@@ -193,6 +193,9 @@ jobs:
       - name: Run GUI tests under Xvfb
         run: nix develop -c bash -c "just test-gui-x11 --record"
 
+      - name: CSS list against Freya's pixels
+        run: nix develop -c bash -c "just test-css-capabilities"
+
       - name: Upload test recordings
         if: failure()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
